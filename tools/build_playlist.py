@@ -64,7 +64,7 @@ def build(folder,dest):
             songs.append((f.name,d,meta));total+=len(d)
         except Exception as e:errors.append((f.name,str(e)))
     if not songs:raise ValueError('no supported songs: '+str(errors))
-    out=['// Generated from G:\\ChainVGM4_MUSIC by R21; source songs remain untouched.','#pragma once','#include <stdint.h>',
+    out=['// Generated from user-provided music; input files remain untouched.','#pragma once','#include <stdint.h>',
          'struct ChainSong { const char* name; const uint8_t* data; uint32_t size; };']
     for i,(name,data,meta) in enumerate(songs):
         out.append('static const uint8_t chain_song_%d[] = {'%i)
