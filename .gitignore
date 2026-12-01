@@ -1,0 +1,14 @@
+.pio/
+.vscode/
+__pycache__/
+*.pyc
+*.bin
+*.elf
+*.map
+*.log
+*.zip
+src/song_data.h
+*.vgm
+*.vgz
+*.vgm.gz
+music/
