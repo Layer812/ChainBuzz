@@ -1,0 +1,211 @@
+ChainBuzz 開発引継ぎ・実装記録
+更新日: 2026-12-18 (JST)
+正本リポジトリ: https://github.com/Layer812/ChainBuzz
+基準ブランチ: main
+開発規約: rule.txt
+状態: R21 ソース公開 + Windowsネイティブビルド成功 / R21実機演奏 未確認
+リリース状態: 完成版BIN・物理演奏合格はまだ公開しない
+
+=================================================================
+A. プロジェクトの到達目標 / ユーザー確定事項
+=================================================================
+1. vgmM5統合ではなく、ChainBuzzを独立リリースする。
+2. M5Stack Atom VoiceS3R(Echo) ESP32-S3 8MB Flash/8MB PSRAMをマスター、
+   M5Stack Chain Buzzer U224をGrove UARTデイジーチェーン接続してVGM/VGZを演奏。
+3. 独自楽曲 Afterglow Relay。高速で躍動感のある電子音楽テイスト、
+   ただし既存楽曲の旋律・録音等の複製は禁止。174 BPM、F# minor。
+4. 当面のR21は「楽曲をfirmware.binに内蔵」方式。
+   USB曲転送は未実装。別の音楽パーティションやSDカードは不要。
+5. すべての開発ソース、現状、次の予定をGitで公開し、
+   他の開発ツールがREADME/rule.txt/chainbuzz.txtから再開できるようにする。
+
+=================================================================
+B. 最新の実機・ビルド実績 (混同しない)
+=================================================================
+R18 (2026-10以前):
+  Chain Buzzer 4台の物理演奏成功がユーザーより報告された。
+  R18本体の完全ソースは現ChainBuzz repoで未発見。
+  この実績はR21の実機合格を意味しない。
+R21 公開ベース:
+  src/main.cpp Git blob SHA1:
+  349dcda873a435cb4c9a5cd56bcf94a84edaa873
+  出典となるChainBuzzコミット:
+  a150efdea8c164910f96afd9eb42bc718d75cfc3
+  元公開 BuzzChain repo:
+  https://github.com/Layer812/BuzzChain
+2026-12-01 ユーザーのネイティブビルドログ:
+  SOURCE_LOCK PASS (上記blob)
+  DEMO SHA256:
+  28556185ddaf4a4e7820c812349ea59da4f230d0081b2bcf311e3e5768777746
+  PLAYLIST PASS, 原曲VGM 9157 bytes
+  Windows最初の実行: pio.EXE呼出しで WinError 193。
+  FIX1: PlatformIO専用Pythonから python -m platformio へ変更。
+  結果: Linking firmware.elf SUCCESS, ESP32-S3 firmware.bin SUCCESS。
+  ビルド所要 27.21 秒 (ユーザー報告)
+  firmware.bin = 344496 bytes
+  firmware.bin SHA256 =
+  850747f7db9fe1103c9729f27f78a508667d76feebd220d4de28d2fa88c1f845
+  RAM 24088/327680 bytes (7.4%)
+  Flash 339580/3342336 bytes (10.2%) [PlatformIO表示]
+  出力行: NATIVE_BUILD PASS / BUILD_ONLY_PASS / EXIT 0
+  要注意: ビルドの途中でfirmware.factory.binも生成されたが、
+  これはbootloader + partitions + otadata等が混ざる一括イメージ。
+  書き込み禁止。使用するのはfirmware.binのAPP領域のみ。
+  ユーザー「音は鳴ってません」: BUILD_ONLYでありフラッシュ未実行のログ。
+  物理再生不合格という意味にも、成功という意味にもまだならない。
+  その後の--flash COM7実行結果は未報告。実機起動・演奏は未確認。
+  COM7は過去BuzzChain接続成功の実績であって現在の接続先の証明ではない。
+ホストの静的テスト:
+  2026-12-01配布R21 FIX1にてtools/test_host.py 10項目PASS、
+  tools/verify_local_package.py PASS。これは物理演奏試験ではない。
+  2026-12-18 Gitへ同じ目的のホスト試験を追加。
+  Git掲載版の実ビルド/Windows実機再試験は未実施。
+
+=================================================================
+C. 正本Gitソースのファイル構成と役割
+=================================================================
+README.md                        最初に読む概要・リンク
+rule.txt                         ユーザー優先規約・禁止事項
+chainbuzz.txt                    本ファイル：最新状況・実装・今後の予定
+SOURCE_LOCK_MANIFEST.json        R21基準SHA、楽曲SHA、ビルド実績のmanifest
+LICENSE                          MIT、Layer812
+.gitignore                       生成物、ユーザー音楽、BINを通常のGit追跡から除外
+platformio.ini                   ESP32-S3 (atom-voices3r)、Arduino/PlatformIO
+src/main.cpp                     R21本体、VGM/AY/SN解析、Chain Bus、LED、ボタン
+tools/build_playlist.py          任意の権利許諾済VGM/VGZをsong_data.hへ変換
+tools/generate_afterglow_relay.py 独自174BPM曲をVGMに生成するソース
+tools/build_demo_playlist.py     original 1曲をsrc/song_data.hへ変換
+tools/run_r21.py                 ソース固定・生成・ネイティブビルド・結果ZIP、--flashは明示指定のみ
+tools/safe_app_flash.py          実機メタデータ読みとOTA判定のAPP-only候補(実機未検証)
+tools/test_host.py               曲生成・VGM命令・合成OTAテーブルのホストテスト
+tools/verify_local_package.py    生成VGM/ヘッダー同一性
+RUN_THIS_R21.cmd                 Windowsエントリ。標準でビルドのみ
+RUN_BUILD_ONLY.cmd               RUN_THIS_R21.cmdを呼ぶ互換ラッパー
+docs/HOW_IT_WORKS_JA.md          日本語制作記事/配線/プロトコル/音源説明
+docs/HOW_IT_WORKS_EN.md          English build article
+
+生成物 (原則git追跡しない):
+music/Afterglow_Relay.vgm       原曲データ。Pythonソースから再現可能。9157 bytes
+src/song_data.h                 曲を組み込むCヘッダー (元ZIPでは47650 bytes)
+.pio/build/atom-voices3r/firmware.bin   APP書込み用 (ビルドで生成)
+CHAINBUZZ_R21_RESULT.zip        ビルド結果/ログのみ。バックアップではない。
+firmware.factory.bin            一括イメージ、実機へ書かない。
+生成したsong_data.h・VGMのGit未追跡はソース欠落ではなく生成物扱い。
+他の曲は再生権利をユーザーが持つもののみローカルで扱う。
+
+=================================================================
+D. Windowsでの再現手順 (他の開発ツール向け)
+=================================================================
+OS: Windows 11, Python, PlatformIO Core, ESP32-S3ツールチェーン。
+実機接続や書込はビルド作業に不要。
+作業ルート: F:\build\tmp\ChainBuzz (G:不使用)
+例:
+  cd /d F:\build\tmp
+  git clone https://github.com/Layer812/ChainBuzz.git ChainBuzz
+  cd /d F:\build\tmp\ChainBuzz
+  RUN_THIS_R21.cmd
+またはビルド処理の個別コマンド:
+  python tools\generate_afterglow_relay.py music\Afterglow_Relay.vgm
+  python tools\build_demo_playlist.py music\Afterglow_Relay.vgm src\song_data.h
+  %USERPROFILE%\.platformio\penv\Scripts\python.exe -m platformio run -e atom-voices3r
+Linux/macOSならpython3 -m platformio相当を使用。
+必要なら先に:
+  python tools\test_host.py
+  python tools\verify_local_package.py
+結果: F:\build\tmp\CHAINBUZZ_R21_RESULT.zip
+エラー情報はそのZIPのログを優先。無意味な重複判定を要求しない。
+裸のpio.EXE直接呼出しはWindows環境によってWinError 193実績あり。
+
+APP-only書込 (明示指示のときのみ):
+  RUN_THIS_R21.cmd --flash COMx
+ただしこのスクリプトは実機OTAチェックを含む開発用候補で、
+実機での書込み安全性/成功をこの記録では保証していない。
+対象の実際のポート・起動APP領域・binが確認できなければ停止。
+Factoryイメージや任意オフセット指定による代替は禁止。
+
+=================================================================
+E. 現在のプロトコル・動作仕様
+=================================================================
+物理: Atom VoiceS3R Grove Rx GPIO1 / Tx GPIO2、UART 115200bps 8N1。
+Chain Buzzer IN接続、後段はOUT→IN。公開R21コードは予備GPIO6/5の
+試験的自動切替も持つ (実機一次合格はGPIO1/2)。不用意な改変禁止。
+M5Stack公式Chain Bus:
+  https://docs.m5stack.com/en/arduino/projects/chain/chain_bus
+  https://docs.m5stack.com/en/protocol/U224/UART
+ワイヤフレーム:
+  AA 55 LEN_LO LEN_HI ID CMD DATA... SUM8 55 AA
+  SUM8=(ID+CMD+DATA各バイトの加算) mod 256
+  NODE=1, CMD=0x33, Hz=440 -> AA 55 05 00 01 33 B8 01 ED 55 AA
+  0xFE 台数列挙、0xFB model照会(Chain Buzzer=0x000B)
+  0x30 初期化、0x37 ON/OFF、0x33 周波数、0x35 Duty、
+  0x20 RGB LED、0xFC topology変化通知、ACK必須。
+SN76489/SN76496:
+  VGM opcode 0x50 SN#1、0x30 SN#2。レジスタラッチを解釈し、
+  clock/(32*period)を元に周波数へ変換。Tone3/Noise1。
+AY-3-8910/YM2149:
+  VGM opcode 0xA0、1〜2基のレジスタ。R21ではAYもブザーへ対応。
+  AYをEchoスピーカーで合成するのは後続案であり本ソースではない。
+Noise:
+  440Hz、25ms、Duty20%。Tone Duty40%。
+VGM待機: 44.1kHz換算。short=再生/次曲、long=停止。
+全16台管理はソフト上限、物理4台超は電源含め未確認。
+VGM以外のFM/PCMや忠実なホワイトノイズの再現は対象外。
+
+=================================================================
+F. 既知課題 / リスク (未解決)
+=================================================================
+F-01 [P0] R21自体の4台実機演奏・短休符・曲切替・停止OFF未確認。
+F-02 [P0] R21でAPP-only書込実施の結果未報告。COM7/起動スロットを推定しない。
+F-03 [P0] tools/safe_app_flash.pyは合成OTAテーブルのホスト試験だけ。
+           実機Flashや各IDF/efuse構成との照合完了ではない。必要最小限で
+           安全性をレビューし、安全曖昧時は書込み停止。ログ・全Flashダンプ禁止。
+F-04 [P1] 多ノードUART ACK順列による短音、休符、長時間曲のタイミング精度未検証。
+F-05 [P1] 長時間利用時の接続断/ノード交換/電源供給・発熱・復帰手順未検証。
+F-06 [P1] R21でのSN+AY混載、複数チップ同時演奏・不足台数の扱い実機未確認。
+F-07 [P2] 音源がオリジナルPSGと一致するわけではなく、Noiseは近似。
+F-08 [P2] USB書込み可能な音楽ドライブは未実装。R25〜R31の旧USB実験は
+           読取専用など深い退行があり、安易な移植禁止。
+F-09 [P2] PlatformIOのplatformが未厳密固定。新ツールチェーンの互換性注意。
+F-10 [P2] 配布対象・電源説明・ライセンス/出典・README写真をリリース前に完成。
+F-11 [P3] 公開R21 sourceと実機成功R18の差分・全ソース完全照合は未成立。
+F-12 [P3] 以前のvgmM5 Bridge R0-R3は別ラインの開発用候補。
+           R3はホスト17項目PASSだがESP32-S3とハード実演奏未確認。
+           単体ChainBuzzの合格基準や実装本体へ混同しない。
+
+=================================================================
+G. 今後の開発順 / 次の担当へ
+=================================================================
+Step 1 [P0]: R21現行コードを保持し、実機APP-only書込結果とログを取得。
+  書込済みの確証がなければ「音が鳴らない」はビルドのみの現象として扱う。
+  途中で勝手にストレージを初期化しない。
+Step 2 [P0]: 同じ実機確認で4台検出、モデル識別、順次独立発音、
+  4声合奏、LED、Afterglow Relay、曲終わりOFF・停止時OFFを確認。
+Step 3 [P1]: 問題があればログからUART/ACK/音符状態の根因を追う。
+  実機1試行につき複数項目を確かめ、診断専用ビルドを連発しない。
+Step 4 [P1]: SN単体/AY単体/混載VGM、複数チップ(最大管理16台)の機能互換を整理。
+  4台超は配線電源とUARTキャパシティを別途確認。未確認を合格としない。
+Step 5 [P2]: 曲選択/停止・再生体験/USB書込み対応を計画。ただしUSB MSC・FS・
+  Flash partition変更は正式提案とユーザー承認が必要。旧vgmM5機能を
+  デグレードさせる実装を移植しない。
+Step 6 [P2]: Arduino/PlatformIO依存のバージョン固定とGitHub CIビルド、
+  長期維持可能なREADME/日本語・英語の制作記事を整備。
+Step 7 [P3]: R21実機検証PASS後にのみリリースタグ/実機合格BINの公開を検討。
+  オリジナル曲のみ同梱可能。サンプル音楽の許諾とライセンスを最終確認。
+開発終了時はこのTXTの現在結果、対応コミット、残課題を更新すること。
+必要に応じて各課題IDに実機ログや実装コミットを追記する。
+
+=================================================================
+H. 履歴の重要な分岐
+=================================================================
+2026-10: 独立BuzzChain R18で4台実機成功。R21公開ソース。
+2026-10: R25-R31でUSBストレージ自作を試みるも期待する書込みドライブ未達。
+2026-10〜12: vgmM5 Bridge R0-R3は統合検証候補。単体方針により本番対象外。
+2026-12-01: ユーザーがChainBuzz単独リリースを指示。
+2026-12-01: GitHub Layer812/ChainBuzzを新設しR21・制作記事日英・作曲ソース公開。
+2026-12-01: R21 Windows WinError193 -> FIX1。
+2026-12-01: ユーザーがfirmware.binビルドSUCCESSを報告、実機音は未確認。
+2026-12-18: R21 Windowsランナー、APP-only helper、ホスト試験/manifestをGitに追加。
+2026-12-18: rule.txt、chainbuzz.txtを追加しGitを開発引継ぎの正本化。
+
+開発チーム・他AIツールへの注意: 開始時に必ずrule.txtと本TXTの最新版を
+読む。成果物と実測を区別し、既存の成功版を勝手に書換えないこと。

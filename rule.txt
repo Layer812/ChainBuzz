@@ -1,0 +1,75 @@
+ChainBuzz 共通開発規約 R1.0
+制定日: 2026-12-18
+正本: https://github.com/Layer812/ChainBuzz (main)
+担当引継ぎ記録: /chainbuzz.txt
+
+[0. 適用範囲]
+この規約はLayer812/ChainBuzz単体プロジェクトの全開発・レビュー・引継ぎに適用する。
+Layer812/BuzzChain(R21公開元)およびLayer812/vgmM5は参照元であり、無断で編集しない。
+別プロジェクト「vgmM5 Bridge R0-R3」の試験的ソースは単体ChainBuzz本番に混入させない。
+改訂時はユーザーの了解を得て版番号を更新する。
+
+[1. 開始時・終了時の必須引継ぎ]
+開始時: README.md, rule.txt, chainbuzz.txt, SOURCE_LOCK_MANIFEST.jsonをこの順で読む。
+必要な箇所だけ実際のsrc/main.cpp, platformio.ini, tools, docsを確認する。
+終了時: chainbuzz.txtへ日付、実施内容、実行結果(実測/未実施を区別)、更新コミット、次工程を追記/更新。
+他の開発ツールから継続可能なよう、成果物の実体パスとビルド方法を書く。
+動作しない成果物を「確認済み」「リリース合格」と呼ばない。
+
+[2. 開発方針]
+独立したChainBuzzを優先。M5Stack Atom VoiceS3RとChain Buzzer U224が主役。
+既存のSN76489/AY8910解釈、ACK/タイムアウト、曲切替、LED、UARTを保護して前進する。
+R21のsrc/main.cppを基準にし、勝手にvgmM5本体エミュレータや試験版USB MSCへ差し替えない。
+デグレード防止を優先するが、無意味な診断ラン・冗長な監査・何度も同じ確認を要求しない。
+ユーザーの時間を最優先し、実装・ビルドできる工程をまとめて進める。
+実機確認を依頼するなら書き込み後の一回で複数項目を確認できるようにする。
+
+[3. 音源仕様・権利]
+R21の音声は物理Chain Buzzerへ出力。SNもAYもブザー出力。AY→Echoスピーカーは後続構想で未実装。
+SN76489/SN76496とAY-3-8910/YM2149のVGM/VGZを対象とし、FM/PCMは対象外。
+1音源チップにつきTone3+簡易Noise1の4レーン。ソフトウェア管理最大16台、実機上限実証ではない。
+Afterglow Relayは新規作曲・オリジナルテスト曲。第三者の楽曲、録音、著作権不明VGM/VGZ、ROM等を無断公開しない。
+音楽は現R21でsrc/song_data.hに埋め込まれアプリのfirmware.binへ入る。USB曲転送や独立音楽パーティションはない。
+src/song_data.hおよびmusic/*.vgmは生成物。再現するためのPython作曲・変換ソースを必ずGitに置く。
+外部ライブラリのライセンス、M5Stackのドキュメント、VGM形式の出典を明示する。
+
+[4. Flash/実機保護 - 絶対条件]
+バックアップは一切作らない。部分バックアップ、Flash全読出しダンプ、復元用の強制作成も禁止。
+erase_flash・全消去・自動フォーマット・未知領域消去は禁止。
+ユーザーが明示承認していないBootloader/partition table/otadata/NVS/spiffs/ffat/音楽領域を書き換えない。
+書込み可能なのはESP32-S3機器、次回起動APP領域、サイズ、イメージが実機で一意に確認できた場合のAPP-onlyのみ。
+安全判定が曖昧なら書込を停止し、推測オフセットやfactory.bin一括書込に切り替えない。
+予め実機成功版やFlash保存データを上書きすることの影響を軽視しない。
+COM7は2026年10月の過去接続実績に過ぎない。現在のデバイス/COMは当然視しない。
+Flash実機書込みはホストの成功判定とは別の実績として記録する。
+
+[5. PC作業配置 / 配布]
+Windows 11、PlatformIO、Python。既定:
+  F:\build\archive = 元アーカイブ類
+  F:\build\tmp = 作業・ビルド・結果ZIP (結果は直下に配置)
+  F:\build\release = 実機合格した公開成果物のみ
+G:ドライブを作業パスに使用しない。
+PlatformIOはWindowsでpio.EXE起動時WinError 193の実績あり。
+ビルド処理はPlatformIO専用Pythonで「python -m platformio run -e atom-voices3r」を呼ぶ。
+PYTHONUTF8=1 / PYTHONIOENCODING=utf-8:replaceでCP932問題を回避する。
+Windows配布は可能な限りZIP一つ＋実行CMD一つ＋結果ZIP一つ。
+結果ZIPを作ることは許容。ユーザーFlashのバックアップZIPは厳禁。
+
+[6. Git運用]
+mainが公開ソース正本。強制push禁止。変更時はコミットと対象ファイルを明記する。
+動作未確認のBIN/firmware.factory.binをリリース済みとして公開しない。
+独立ソースと旧Bridge試作品の境界を守る。LICENSEと著作権表記を維持する。
+安全設定とソース固定情報(sha/コミット)の変更は理由をchainbuzz.txtに残す。
+公開されたソースとビルド結果を区別し、ホスト試験≠実機合格を明記する。
+
+[7. 公開前の合格基準]
+実機ビルド、APP-only書込み、起動、4台列挙、各ブザー発音、短い休符、ACK、停止時確実OFF、
+曲終わり・切替、LED、Afterglow Relay通し再生を実機で確認した後に公開BIN/Releaseを検討。
+4台を超える増設には別途電源・発熱・デイジーチェーン安定性の実証が必要。
+USB音楽ドライブ実装は現行R21の合否から切り離す。フォーマットや保存領域変更はユーザー承認が必要。
+
+[8. 禁止される虚偽判定]
+ユーザーの「音は鳴っていない」との報告を否定しない。
+BUILD_ONLY_PASSは書込み・発音を証明しない。
+R18の4台合格をR21実機合格として表記しない。
+R21以後の変更やGitにないR18/R24ソースを発見済みと主張しない。
