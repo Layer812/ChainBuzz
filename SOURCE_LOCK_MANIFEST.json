@@ -1,0 +1,14 @@
+{
+  "project": "ChainBuzz independent R21 source/build",
+  "upstream_source_ref": "https://github.com/Layer812/ChainBuzz/blob/a150efdea8c164910f96afd9eb42bc718d75cfc3/src/main.cpp",
+  "main_cpp_git_blob_sha1": "349dcda873a435cb4c9a5cd56bcf94a84edaa873",
+  "demo": "Afterglow Relay (original)",
+  "original_vgm_sha256": "28556185ddaf4a4e7820c812349ea59da4f230d0081b2bcf311e3e5768777746",
+  "demo_generation": "tools/generate_afterglow_relay.py",
+  "song_embedding": "tools/build_demo_playlist.py",
+  "native_build_log": "user-provided 2026-12-01: SUCCESS, 344496 bytes, SHA256 850747f7db9fe1103c9729f27f78a508667d76feebd220d4de28d2fa88c1f845",
+  "physical_R21_acceptance": "not verified",
+  "source_release_status": "development preview, no approved binary",
+  "backup_policy": "never",
+  "flash_policy": "explicit opt-in APP only; no erase_flash, bootloader, partition, otadata, NVS or music data writes"
+}
